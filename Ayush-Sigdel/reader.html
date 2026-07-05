@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>लुकेका शब्दहरू — Reader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Noto+Serif+Devanagari:wght@300;400;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --black:  #07060a;
+    --deep:   #0c0a12;
+    --gold:   #c9a063;
+    --gold2:  #e8c882;
+    --cream:  #ede6d8;
+    --ash:    #8a8378;
+    --dim:    #3a3530;
+    --panel:  #100e18;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--black);
+    color: var(--cream);
+    font-family: 'Inter', sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* Film grain */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: 0.4;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; height: 52px;
+    background: rgba(7,6,10,0.96); backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(201,160,99,0.1);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; z-index: 200;
+  }
+  .topbar-left {
+    display: flex; align-items: center; gap: 20px;
+  }
+  .back-btn {
+    display: flex; align-items: center; gap: 8px;
+    color: var(--ash); text-decoration: none;
+    font-size: 11px; letter-spacing: 0.1em;
+    transition: color 0.2s;
+  }
+  .back-btn:hover { color: var(--gold); }
+  .back-btn svg { width: 14px; height: 14px; }
+  .divider-v {
+    width: 1px; height: 20px;
+    background: rgba(201,160,99,0.15);
+  }
+  .book-name-top {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 13px; font-weight: 400;
+    color: var(--cream);
+  }
+  .topbar-center {
+    font-family: 'Inter', sans-serif;
+    font-size: 10px; letter-spacing: 0.25em;
+    text-transform: uppercase; color: var(--ash);
+    position: absolute; left: 50%; transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  .topbar-right {
+    display: flex; align-items: center; gap: 16px;
+  }
+  .icon-btn {
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    background: none; border: 1px solid rgba(201,160,99,0.15);
+    color: var(--ash); cursor: pointer;
+    transition: all 0.2s; border-radius: 2px;
+  }
+  .icon-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .icon-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(201,160,99,0.1); }
+  .icon-btn svg { width: 14px; height: 14px; }
+
+  /* PROGRESS BAR */
+  .progress-bar {
+    position: fixed; top: 52px; left: 0; right: 0;
+    height: 2px; background: rgba(201,160,99,0.08);
+    z-index: 200;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--gold2));
+    transition: width 0.5s ease;
+    width: 2%;
+  }
+
+  /* FILM REEL strips */
+  .reel-strip {
+    position: fixed; left: 0; right: 0;
+    height: 40px;
+    background: #080712;
+    display: flex; align-items: center;
+    overflow: hidden; z-index: 100;
+    gap: 0;
+  }
+  .reel-strip.top { top: 54px; border-bottom: 1px solid #15121f; }
+  .reel-strip.bottom { bottom: 48px; border-top: 1px solid #15121f; }
+  .rh { width: 26px; height: 18px; background: var(--black); border-radius: 3px; border: 1.5px solid #1e1b2a; flex-shrink: 0; margin: 0 7px; }
+
+  /* STAGE */
+  .stage {
+    position: fixed;
+    top: 94px; bottom: 88px;
+    left: 0; right: 0;
+    display: flex; align-items: center; justify-content: center;
+    perspective: 1400px;
+    background: radial-gradient(ellipse 70% 80% at 50% 50%, #120e20 0%, var(--black) 100%);
+  }
+
+  /* Vignette */
+  .stage::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 80% at 50% 50%, transparent 30%, rgba(7,6,10,0.75) 100%);
+    pointer-events: none; z-index: 50;
+  }
+
+  /* PAGE (book-like) */
+  .page-container {
+    position: relative;
+    width: min(700px, 92vw);
+    max-height: calc(100vh - 180px);
+    z-index: 10;
+  }
+
+  .page {
+    background: linear-gradient(165deg, #13101e 0%, #0e0b18 60%, #100d1a 100%);
+    border: 1px solid rgba(201,160,99,0.12);
+    padding: clamp(32px, 5vw, 60px) clamp(28px, 5vw, 56px);
+    position: relative;
+    overflow: hidden;
+    min-height: min(520px, 70vh);
+    display: flex; flex-direction: column; justify-content: center;
+
+    /* Page turn animation */
+    transform-origin: left center;
+    transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1),
+                opacity 0.4s ease;
+  }
+
+  /* Page corner fold decoration */
+  .page::after {
+    content: '';
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 0; height: 0;
+    border-style: solid;
+    border-width: 0 0 28px 28px;
+    border-color: transparent transparent #080610 var(--black);
+    opacity: 0.7;
+  }
+
+  /* Inner border */
+  .page-inner-border {
+    position: absolute; inset: 16px;
+    border: 1px solid rgba(201,160,99,0.07);
+    pointer-events: none;
+  }
+
+  /* Gold accent left */
+  .page-accent {
+    position: absolute; left: 0; top: 20%; bottom: 20%;
+    width: 2px;
+    background: linear-gradient(180deg, transparent, var(--gold), transparent);
+    opacity: 0.4;
+  }
+
+  /* Page turning animation classes */
+  .page.flip-out {
+    animation: flipOut 0.4s ease forwards;
+  }
+  .page.flip-in {
+    animation: flipIn 0.45s ease forwards;
+  }
+  @keyframes flipOut {
+    0%   { transform: rotateY(0deg); opacity: 1; }
+    100% { transform: rotateY(-18deg) scaleX(0.96); opacity: 0; }
+  }
+  @keyframes flipIn {
+    0%   { transform: rotateY(18deg) scaleX(0.96); opacity: 0; }
+    100% { transform: rotateY(0deg); opacity: 1; }
+  }
+
+  /* PAGE NUMBER badge */
+  .page-num-badge {
+    font-size: 9px; letter-spacing: 0.3em;
+    text-transform: uppercase; color: var(--gold);
+    font-family: 'Inter', sans-serif;
+    margin-bottom: 28px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .page-num-badge::after {
+    content: '';
+    flex: 1; height: 1px;
+    background: rgba(201,160,99,0.15);
+  }
+
+  /* STANZAS */
+  .stanza {
+    margin-bottom: 32px;
+    position: relative;
+  }
+  .stanza:last-child { margin-bottom: 0; }
+
+  .stanza-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 8px; letter-spacing: 0.3em;
+    text-transform: uppercase; color: var(--dim);
+    margin-bottom: 14px;
+  }
+
+  .stanza-text {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: clamp(14px, 1.8vw, 17px);
+    font-weight: 300;
+    color: rgba(237,230,216,0.9);
+    line-height: 2.1;
+    white-space: pre-line;
+  }
+
+  .stanza-divider {
+    width: 48px; height: 1px;
+    background: rgba(201,160,99,0.2);
+    margin: 28px 0;
+  }
+
+  /* Bottom-right page corner text */
+  .page-corner-text {
+    position: absolute; bottom: 20px; right: 36px;
+    font-family: 'Playfair Display', serif;
+    font-size: 9px; font-style: italic;
+    color: var(--dim);
+    letter-spacing: 0.08em;
+  }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 48px;
+    background: rgba(7,6,10,0.96); backdrop-filter: blur(16px);
+    border-top: 1px solid rgba(201,160,99,0.1);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; z-index: 200;
+  }
+
+  .nav-btn {
+    display: flex; align-items: center; gap: 8px;
+    background: none; border: 1px solid rgba(201,160,99,0.2);
+    color: var(--ash); padding: 8px 20px;
+    font-family: 'Inter', sans-serif;
+    font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+    cursor: pointer; transition: all 0.25s; border-radius: 2px;
+  }
+  .nav-btn:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+  .nav-btn:disabled { opacity: 0.2; cursor: default; }
+  .nav-btn svg { width: 14px; height: 14px; }
+
+  .page-indicator {
+    text-align: center;
+  }
+  .pi-current {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; font-weight: 700;
+    color: var(--gold); display: block; line-height: 1;
+  }
+  .pi-total {
+    font-size: 9px; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--dim);
+  }
+
+  /* TOC sidebar */
+  .toc-overlay {
+    position: fixed; inset: 0;
+    background: rgba(7,6,10,0.92); backdrop-filter: blur(10px);
+    z-index: 500; display: none;
+    align-items: center; justify-content: center;
+  }
+  .toc-overlay.open { display: flex; }
+  .toc-panel {
+    width: min(480px, 90vw);
+    max-height: 80vh;
+    background: var(--panel);
+    border: 1px solid rgba(201,160,99,0.15);
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .toc-header {
+    padding: 24px 28px;
+    border-bottom: 1px solid rgba(201,160,99,0.1);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .toc-header h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px; color: var(--cream);
+  }
+  .toc-close {
+    background: none; border: none;
+    color: var(--ash); cursor: pointer; font-size: 20px; line-height: 1;
+    transition: color 0.2s;
+  }
+  .toc-close:hover { color: var(--gold); }
+  .toc-list {
+    overflow-y: auto; padding: 16px 0;
+    flex: 1;
+  }
+  .toc-item {
+    display: flex; align-items: center; gap: 16px;
+    padding: 12px 28px; cursor: pointer;
+    transition: background 0.2s;
+    border-left: 2px solid transparent;
+  }
+  .toc-item:hover { background: rgba(201,160,99,0.05); border-left-color: var(--gold); }
+  .toc-item.active { background: rgba(201,160,99,0.08); border-left-color: var(--gold); }
+  .toc-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 12px; color: var(--gold); width: 28px; flex-shrink: 0;
+  }
+  .toc-preview {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 12px; color: var(--ash); font-weight: 300;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Keyboard hint */
+  .key-hint {
+    position: fixed;
+    bottom: 60px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px; letter-spacing: 0.2em;
+    color: var(--dim);
+    white-space: nowrap;
+    z-index: 99;
+    animation: fadeHint 3s ease 2s forwards;
+    font-family: 'Inter', sans-serif;
+  }
+  @keyframes fadeHint {
+    0% { opacity: 1; }
+    100% { opacity: 0; pointer-events: none; }
+  }
+
+  /* Swipe hint on mobile */
+  @media (max-width: 600px) {
+    .page { padding: 28px 22px; min-height: 60vh; }
+    .stanza-text { font-size: 14px; line-height: 2; }
+    .topbar { padding: 0 14px; }
+    .topbar-center { display: none; }
+    .bottom-nav { padding: 0 14px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <a href="book.html" class="back-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M19 12H5M12 5l-7 7 7 7"/>
+      </svg>
+      Back
+    </a>
+    <div class="divider-v"></div>
+    <span class="book-name-top">लुकेका शब्दहरू</span>
+  </div>
+  <div class="topbar-center">Cinema of Poems · Ayush Sigdel</div>
+  <div class="topbar-right">
+    <button class="icon-btn" id="musicBtn" title="Toggle Music" onclick="toggleMusic()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 18V5l12-2v13"/>
+        <circle cx="6" cy="18" r="3"/>
+        <circle cx="18" cy="16" r="3"/>
+      </svg>
+    </button>
+    <button class="icon-btn" id="tocBtn" title="Table of Contents" onclick="openTOC()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="3" y1="6" x2="21" y2="6"/>
+        <line x1="3" y1="12" x2="15" y2="12"/>
+        <line x1="3" y1="18" x2="18" y2="18"/>
+      </svg>
+    </button>
+    <a href="library.html" class="icon-btn" title="Library" style="text-decoration:none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+      </svg>
+    </a>
+  </div>
+</div>
+
+<!-- Progress -->
+<div class="progress-bar">
+  <div class="progress-fill" id="progressFill"></div>
+</div>
+
+<!-- Film reel strips -->
+<div class="reel-strip top" id="reelTop"></div>
+<div class="reel-strip bottom" id="reelBot"></div>
+
+<!-- STAGE -->
+<div class="stage" id="stage">
+  <div class="page-container">
+    <div class="page" id="pageEl">
+      <div class="page-inner-border"></div>
+      <div class="page-accent"></div>
+      <div class="page-num-badge" id="pageNumBadge"></div>
+      <div class="stanza" id="stanzaA">
+        <div class="stanza-label">I</div>
+        <div class="stanza-text" id="textA"></div>
+      </div>
+      <div class="stanza-divider"></div>
+      <div class="stanza" id="stanzaB">
+        <div class="stanza-label">II</div>
+        <div class="stanza-text" id="textB"></div>
+      </div>
+      <div class="page-corner-text" id="cornerText"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Key hint -->
+<div class="key-hint">← → Arrow keys or tap edges to navigate · Space for next page</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn" id="prevBtn" onclick="goPage(-1)" disabled>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M19 12H5M12 5l-7 7 7 7"/>
+    </svg>
+    अघिल्लो
+  </button>
+  <div class="page-indicator">
+    <span class="pi-current" id="piCurrent">1</span>
+    <span class="pi-total" id="piTotal">/ 50 pages</span>
+  </div>
+  <button class="nav-btn" id="nextBtn" onclick="goPage(1)">
+    अर्को
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M5 12h14M12 5l7 7-7 7"/>
+    </svg>
+  </button>
+</div>
+
+<!-- TOC -->
+<div class="toc-overlay" id="tocOverlay" onclick="closeTOC(event)">
+  <div class="toc-panel">
+    <div class="toc-header">
+      <h3>सामग्री सूची</h3>
+      <button class="toc-close" onclick="closeTOC()">✕</button>
+    </div>
+    <div class="toc-list" id="tocList"></div>
+  </div>
+</div>
+
+<!-- Ambient music (uses a gentle tone via Web Audio) -->
+<audio id="bgMusic" loop preload="none">
+  <source src="assets/bg-music.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+// ─── POEM DATA ───────────────────────────────────────────────────────────────
+const POEMS = [
+{p:1,a:"शब्दहरू ओठमा अडिए, बोलिनँ कहिल्यै,\nमनको कुनामा थुप्रिए, बाँचे चुपचाप सहिले।\nतिम्रो नाम लेख्थें हावामा, मेटिन्थ्यो हरेक पल,\nफेरि लेख्थें, फेरि मेटिन्थ्यो, यही थियो मेरो हल।",b:"आँखाले भन्थे जे कुरा, जुँगाले छिप्थे बेलामा,\nहृदयको हरेक धड्कनमा, तिमी नै थियौ खेलामा।\nलुकेका शब्दहरू यी, कविता बनी रहे,\nजुन भन्न सकिनँ तिमीलाई, कागजले सहे।"},
+{p:2,a:"पहिलो पटक देखेको दिन, याद छ अझै मलाई,\nआँखा जुधे, मन हल्लियो, यो के भयो भनी।\nशब्द हराए, स्वर रोकियो, गला सुक्यो एकाएक,\nतिम्रो हाँसो सुनेर मात्र, बाँचेँ म त्यो पल।",b:"समय बित्यो, ऋतु फेरिए, पात झरे रुखबाट,\nतर मनको त्यो पाना चाहिँ, फेरिएन कुनै ठाटले।\nतिमी थियौ संगीत मेरो, बिनाशब्द गीत,\nआज पनि गुन्जिरहन्छ त्यही, यो हृदयको भित्र।"},
+{p:3,a:"वर्षाको पहिलो थोपा झैं, तिमी आयौ जीवनमा,\nसुगन्ध ल्यायौ माटोको, हराएको सपनामा।\nभिजेको थियो मन मेरो, सुक्खा धरतीजस्तै,\nतिम्रो उपस्थितिले मात्र, फेरि भयो हराभरा।",b:"तर वर्षा रोकिन्छ नि एक दिन, बादल पनि छिप्छन्,\nतिमी पनि गयौ हराएर, कुनै याद नछोडी।\nअब म छु, सुक्खा भुँई, खोज्दै त्यही थोपा,\nजो फेरि कहिल्यै आउँदैन, यो जानेको छु अब।"},
+{p:4,a:"रातको आकाशमा तारा गन्थें, तिम्रो नाम राखेर,\nहरेक चम्किलो ताराले, सम्झाउँथ्यो तिम्रो अनुहार।\nजुन छुट्थ्यो आकाशबाट, खसेर अँध्यारोमा,\nत्यसैगरी तिमी पनि खस्यौ, मेरो जीवनको पर्दामा।",b:"अब रातहरू अँधेरो छन्, तारा गन्न मन छैन,\nतिम्रो नामको ठाउँमा, अब केवल सुन्नता छ।\nतर म जान्दछु, हरेक रात, फेरि तारा उदाउँछ,\nहुनसक्छ कुनै दिन फेरि, तिम्रो जस्तै प्रकाश आउँछ।"},
+{p:5,a:"चिठी लेख्थें, च्यात्थें फेरि, शब्द काफी थिएनन्,\nमनको गहिराइ देखाउन, अक्षरहरू सानै थिए।\nतिम्रो लागि लेखेको हरेक हरफ, हृदयको रगतले,\nतर पुर्याउन सकिनँ कहिल्यै, हात काँपेकै थिए।",b:"आज ती चिठीहरू छन् यहाँ, पुरानो बक्समा थन्केर,\nधुलो जमेको छ माथि, तर शब्द जीवित छन् भित्र।\nकहिलेकाहीं खोल्छु म, पढ्छु आफ्नै आँसुसँगै,\nतिमीलाई थाहा छैन कि, म कति माया गर्थें भित्र।"},
+{p:6,a:"सपनामा आउँथ्यौ तिमी, हाँस्दै निकै सुन्दर,\nब्यूँझंदा हराउँथ्यौ तिमी, छोडी जान्थ्यौ अध्र।\nहरेक रात उही कथा, हरेक बिहान उही पीडा,\nसपना र यथार्थको बीचमा, अडिएको छ यो हृदय।",b:"कहिले लाग्छ सपना नै सत्य हो, यथार्थ झूटो,\nकहिले लाग्छ बाँच्नु नै हो, सपना त बाँझो।\nतर म बाँचिरहेछु, दुवै संसारको बीचमा,\nतिमीलाई खोज्दै, हरेक निद्रा र ब्यूँझाइमा।"},
+{p:7,a:"फूल टिप्थें बगैंचाबाट, तिम्रो लागि सजाउन,\nतर तिमी आइनौ कहिल्यै, ती फूल हेर्न।\nओइलायो फूल बिस्तारै, ओइलायो जस्तै मन,\nतैपनि बगैंचा सिंचें, आशा नमरुन्जेल।",b:"आज पनि फूल फुल्छन्, मायाले हेर्छु तिनलाई,\nतिम्रो सम्झनामा हुर्काएको, यो सानो संसार।\nकोही नआए पनि, म सिंचाइ गर्छु निरन्तर,\nकिनकि माया दिनु नै हो, जीवनको सही उपहार।"},
+{p:8,a:"नदी बग्छ आफ्नै गतिमा, फर्केर हेर्दैन कहिल्यै,\nतिमी पनि बगेर गयौ, सम्झना मात्र छोडी।\nम उभिएको छु किनारमा, हेर्दै पानीको बहाव,\nखोज्दै त्यो अनुहार, जो लहरमा बिलायो।",b:"तर नदी जान्छ समुन्द्रसम्म, फेरि बादल बनेर,\nवर्षा भएर फर्कन्छ धरतीमा, यही त हो प्रकृतिको नियम।\nहुनसक्छ तिमी पनि फर्कौला, कुनै रूप बदलेर,\nवर्षाको थोपामा, या हावाको झोंकामा कतै।"},
+{p:9,a:"घाम लाग्थ्यो तिम्रो हाँसोमा, न्यानो हुन्थ्यो जीवन,\nजाडो आउँथ्यो तिमी नहुँदा, काँप्थ्यो यो हृदय।\nऋतुहरू त बदलिँदैरहन्छन्, यो जगतको नियम,\nतर मेरो भित्रको जाडो, कहिल्यै गएन साँच्चै।",b:"पर्खिरहेछु वसन्तको, फूल फुल्ने त्यो याम,\nजब फेरि न्यानो हुनेछ, यो चिसो भएको हृदय।\nहुनसक्छ तिमी फर्केर आउनेछौ, घामको किरण बनेर,\nया हुनसक्छ म आफैं सिक्नेछु, आफैंलाई न्यानो बनाउन।"},
+{p:10,a:"सपनाहरू अधुरा छन्, कथाहरू बाँकी छन्,\nतिमीसँग बनाएका योजनाहरू, हावामा अलपत्र छन्।\nघर बनाउने, बगैंचा लगाउने, सपना थियो दुईको,\nएकल सपना बनेर, अब म एक्लै बाँचिरहेछु।",b:"तर सपना त सपना नै हो, टुटे पनि बाँकी रहन्छ,\nकुनै कोनामा थन्किएर, फेरि कहिले उठ्न सक्छ।\nमैले अझै राखेको छु, त्यो अधुरो नक्सा सुरक्षित,\nकि कुनै दिन कोही आउनेछ, पूरा गर्न त्यो सपना।"},
+{p:11,a:"हिउँचुली जस्तै चिसो भयो, तिमी नभएको पछि यो मन,\nतर हिउँमुनि पनि बाँच्छ बीउ, गर्मी आउने आशामा।\nम पनि छु त्यस्तै बीउ, हिउँमुनि गाडिएको,\nपर्खिरहेछु वसन्तको, फेरि उठ्ने त्यो दिन।",b:"पहाडहरू अडिग रहन्छन्, हावा पानी जे आए पनि,\nम पनि सिक्नेछु अडिग रहन, तिमी नभए पनि साथमा।\nतिम्रो याद हिउँ हो भने, मेरो धैर्य पहाड हो,\nयो पहाड पग्लिने छैन, तर हिउँ पग्लिनेछ एक दिन।"},
+{p:12,a:"समुन्द्र जस्तो गहिरो थियो, तिमीसँगको त्यो माया,\nलहरहरू उठ्थे र भिज्थे, किनारको हरेक बालुवा।\nआज किनारा सुक्खा छ, लहर आउँदैन त्यहाँ,\nतर समुन्द्र त उही छ, गहिराइमा छ अझै माया।",b:"माझीहरू डुङ्गा बनाउँछन्, पार गर्न समुन्द्र,\nम पनि बनाउँदै छु, शब्दको डुङ्गा यो हृदयबाट।\nहुनसक्छ कुनै दिन, यो डुङ्गा पुग्नेछ किनारमा,\nजहाँ तिमी छौ बसेर, पर्खेर मेरो आगमन।"},
+{p:13,a:"बादल बनेर उडें, तिम्रो आकाशमा पुग्न,\nतर हावाले लग्यो मलाई, अन्य दिशामा भुलाउन।\nवर्षा भएर खसें कतै, माटोमा बिलायो शरीर,\nतर मनको बादल अझै, तिम्रो आकाशमा घुम्छ।",b:"हुनसक्छ कुनै दिन फेरि, बादल बनेर उड्नेछु,\nयसपालि हावासँग लडेर, तिम्रो आकाशमा पुग्नेछु।\nवर्षा भएर खसुँला तिम्रो, बगैंचाको फूलमा,\nतिमीले महसुस गर्नेछौ, त्यो सानो थोपामा माया।"},
+{p:14,a:"घडीको सुई घुम्छ निरन्तर, समय रोकिँदैन कहिल्यै,\nतर मेरो मन रोकिएको छ, त्यही दिनमा जहाँ तिमी थियौ।\nहरेक टिक-टिकमा सुन्छु, तिम्रो नामको धुन,\nघडी अगाडि बढ्छ, म पछाडि नै छु अझै।",b:"समयलाई थाहा छैन, यो कति बहुमूल्य छ,\nजबसम्म त्यो हातबाट चुहिएर, बितिहाल्दैन साँच्चै।\nम सिक्दैछु अब, समयसँग हिँड्न सँगसँगै,\nभूतकालमा बाँच्न छाडी, वर्तमानमा सास फेर्न।"},
+{p:15,a:"आइना हेर्छु, आफ्नै अनुहार अनौठो लाग्छ,\nयो म हुँ कि तिमीले छोडेको कुनै छायाँ?\nआँखामुनि कालो घेरा, ओठमा सुक्खापन,\nहाँसो हराएको अनुहार, यही हो अब मेरो परिचय।",b:"तर आइनाले सत्य देखाउँछ, लुकाउँदैन केही,\nयसैले देखाउनेछ, बिस्तारै फर्किंदै गरेको हाँसो।\nएक दिन फेरि हेर्नेछु, यही आइनामा आफूलाई,\nर देख्नेछु त्यो परिचित अनुहार, जो हराएको थियो।"},
+{p:16,a:"कविता लेख्छु अहिले, तिम्रो बारेमा होइन, आफ्नो बारेमा,\nकसरी उठें म ढलेर, कसरी सिकें फेरि उड्न।\nपीडाले सिकायो धेरै कुरा, जो खुशीले सिकाउँदैन,\nभाँचिएको ठाउँबाट नै, उत्पन्न हुन्छ नयाँ शक्ति।",b:"धन्यवाद दिनुपर्छ तिमीलाई, यो पीडा दिएकोमा पनि,\nकिनकि यसैले सिकायो मलाई, आफैंलाई चिन्न गहिरोसँग।\nतिमी बिना पनि बाँच्न सकिन्छ, यो आज थाहा भयो,\nर यो थाहा पाउनु नै, सबैभन्दा ठूलो जित हो मेरो।"},
+{p:17,a:"साँझको आकाश रातो हुन्छ, घाम डुब्नु अघि,\nत्यो रातोपनमा देख्छु म, तिम्रो गालाको रंग।\nप्रकृतिले सम्झाउँछ तिमीलाई, हरेक दिन हरेक क्षण,\nआकाश, फूल, चन्द्रमा, सबैमा छ तिम्रो छाप।",b:"तर साँझ ढल्छ, रात आउँछ, अनि तारा झुल्किन्छन्,\nअँध्यारोमा पनि उज्यालो हुन्छ, यो प्रकृतिकै नियम हो।\nतिम्रो याद रातो साँझ हो, बित्दै जाने तर फर्कने,\nर मेरो भविष्य ती ताराहरू हुन्, नयाँ उज्यालो ल्याउने।"},
+{p:18,a:"पुरानो रुखमुनि बस्थ्यौं, कुरा गर्थ्यौं घण्टौं,\nती कुराहरू कहाँ गए, अब त्यो रुख एक्लै छ।\nहावाले हल्लाउँछ पात अझै, जस्तो हाम्रो हाँसो गुन्जिएझैं,\nरुखले सम्झन्छ हाम्रो कथा, म जान्दछु यो कुरा।",b:"त्यो रुखमुनि गएको छु फेरि, एक्लै बसेर,\nपातहरूसँग कुरा गर्छु, तिमी सम्झेर।\nरुखले उत्तर दिँदैन, तर सुन्छ मेरो कुरा,\nयही नै पर्याप्त छ अहिले, यो साथ रुखको।"},
+{p:19,a:"म्यूजियम बनाएको छु मनमा, तिम्रा सबै सम्झनाको,\nहरेक हाँसो, हरेक रिस, सुरक्षित राखेको छु त्यहाँ।\nकहिलेकाहीं घुम्छु म त्यो म्यूजियममा एक्लै,\nहेर्छु प्रदर्शनीहरू, जो अब केवल याद मात्र हुन्।",b:"कोही आउँदैन यो म्यूजियम हेर्न, म मात्र हुँ दर्शक,\nतर यही पर्याप्त छ, यी सम्झनाहरू जोगाउन।\nएक दिन बन्द गर्नेछु यो ढोका, नयाँ म्यूजियमको लागि,\nजहाँ नयाँ सम्झनाहरू, नयाँ कथाहरू बस्नेछन्।"},
+{p:20,a:"प्रश्न गर्छु आकाशलाई, किन तिमीलाई पठायौ मसम्म,\nयदि लैजानु नै थियो भने, किन छोडेर गयौ यो दर्द?\nआकाश मौन रहन्छ सधैं, उत्तर कहिल्यै दिँदैन,\nतर बादल बनेर रुन्छ, जब म पनि रुन्छु एक्लै।",b:"तर प्रश्नहरू बाँकी छन्, उत्तर खोज्दै हिँडिरहेछु,\nहुनसक्छ जीवन नै हो उत्तर, प्रश्न सोध्नु बिर्सेर।\nहरेक भोलि नयाँ छ, हरेक सूर्योदय नयाँ आशा,\nप्रश्न सोध्न छाडी अब, बाँच्न सिक्दैछु म नयाँ ढंगले।"},
+{p:21,a:"सानो भाइ/बहिनी जस्तै, हेरचाह गर्थें म तिमीलाई,\nठूलो भएर पनि, सानै ठान्थें आफूलाई तिम्रो अगाडि।\nत्यो सम्बन्ध के थियो, नाम दिन सकिँदैन अझै,\nप्रेम, मित्रता, वा अरू केही, शब्दले छोटो पर्छ व्याख्या गर्न।",b:"नाम नभए पनि, अनुभूति साँचो थियो,\nहृदयले जानेको कुरा, मस्तिष्कले बुझ्न नसक्ने।\nआज पनि त्यो अनुभूति बाँकी छ, नाम विना नै,\nकिनकि साँचो मायालाई, परिभाषा चाहिँदैन कहिल्यै।"},
+{p:22,a:"रेल स्टेशनमा उभिएको थियो, बिदाइको त्यो दिन,\nट्रेन आयो, तिमी चढ्यौ, हात हल्लायौ अन्तिम पटक।\nधुवाँ उडेर हराए सँगसँगै, तिम्रो अनुहार पनि,\nपटरीहरू मात्र बाँकी रहे, खाली र चिसो।",b:"आज पनि जान्छु म स्टेशन, ट्रेनहरू आउँछन् जान्छन्,\nतर त्यो ट्रेनमा तिमी हुँदैनौ, यो जान्दछु राम्रोसँग।\nतैपनि हेर्छु हरेक ट्रेन, सानो आशा बोकेर,\nकि कुनै दिन फेरि देखुँला, त्यो परिचित अनुहार।"},
+{p:23,a:"किताबको पानामा थिचेको थियो, सुकेको गुलाफको फूल,\nतिमीले दिएको थियो त्यो दिन, भन्दै 'सम्झना राख्नु'।\nवर्षौं बितेर गए, किताब पुरानो भयो,\nतर फूल अझै सुरक्षित छ, रंग फिक्का भए पनि।",b:"खोलें आज त्यो किताब, फूल खस्यो भुईंमा,\nउठायें सावधानीसाथ, राखें फेरि उही ठाउँमा।\nफूल जस्तै सम्झना पनि, फिक्का हुँदै गए पनि,\nपूर्ण रूपमा हराउँदैन, बाँकी रहन्छ सुगन्ध थोरै।"},
+{p:24,a:"जन्मदिनमा केक काट्थ्यौं सँगै, मोमबत्ती फुक्थ्यौं सँगै,\nइच्छा माग्थें म सधैं, तिमी सधैं साथ रहौ भनेर।\nइच्छा पूरा भएन तर, समय अगाडि बढ्यो आफ्नै गतिमा,\nअब जन्मदिन आउँछ एक्लै, मोमबत्ती फुक्छु एक्लै।",b:"तर सिकेको छु अब, इच्छा फेरिनुपर्छ समयसँगै,\nअब माग्दिनँ तिमी फर्कौ भनेर, माग्छु आफू बलियो बनौं भनेर।\nहरेक जन्मदिन एक वर्ष हो, बढ्दै गएको साहसको,\nतिमी बिना बाँच्न सिकेको, यो पनि एक उपलब्धि हो।"},
+{p:25,a:"पुरानो फोटोहरू हेर्छु, मोबाइलको ग्यालेरीमा,\nहाँसिरहेका अनुहारहरू, बेखबर थिए भविष्यबाट।\nत्यो दिन थाहा थिएन, यो अन्तिम फोटो हुनेछ भनेर,\nकति सहज थियो त्यो हाँसो, कति निश्छल थियो त्यो क्षण।",b:"डिलिट गर्न खोज्छु कहिलेकाहीं, तर औंला रोकिन्छ सधैं,\nकिनकि यी फोटाहरू नै हुन्, बाँकी रहेको एकमात्र प्रमाण।\nप्रमाण कि कुनै समय, तिमी र म दुवै खुशी थियौं,\nयो खुशी झूटो थिएन, साँचो थियो त्यो पल।"},
+{p:26,a:"साथीहरूले सोध्छन् अहिले, 'ठिक छौ त?' भनेर,\nहाँसेर भन्छु 'छु ठिकै', तर भित्र केही फरक छ।\nकसैलाई देखाउन सकिँदैन, यो भित्री टुटेको हिस्सा,\nमुस्कान नै हो ढाकछोप, सबैभन्दा राम्रो गरिएको।",b:"तर साँचो साथीहरूले बुझ्छन्, शब्द बिना नै कुरा,\nहात मेरो काँधमा राखी, बस्छन् मसँगै मौन भएर।\nयही नै पर्याप्त छ कहिलेकाहीं, बोल्न नपरे पनि,\nकुनै बुझ्ने साथी हुनु नै, सबैभन्दा ठूलो उपहार हो।"},
+{p:27,a:"मन्दिरमा गएको थिएँ, दीप बाली प्रार्थना गर्न,\nभगवानसँग सोधेको थिएँ, किन यस्तो भयो भनेर।\nघन्टी बज्यो, धूप बल्यो, तर उत्तर आएन कतैबाट,\nफेरि पनि गएँ हरेक साता, आशा नमरुन्जेल।",b:"आज बुझ्छु, उत्तर त भगवानले दिइसकेका थिए,\nयो पीडा नै थियो शिक्षा, बलियो बनाउने एक पाठ।\nधर्म भनेको प्रश्नको उत्तर खोज्नु होइन रहेछ,\nधर्म भनेको त उत्तर नआउँदा पनि, विश्वास राख्नु रहेछ।"},
+{p:28,a:"पहिलो माया कहिल्यै बिर्सिँदैन, भनेका थिए बुढापाकाले,\nआज बुझ्छु यो भनाइको, साँचो गहिराइ।\nतिमी पहिलो थियौ, पहिलो हाँसो, पहिलो आँसु पनि,\nपहिलो भएकोले नै, सबैभन्दा गहिरो छाप बस्यो।",b:"तर पहिलो हुनु, अन्तिम हुनु होइन भन्ने पनि,\nजीवनले सिकाउँछ यो पाठ, समयले नै बिस्तारै।\nपहिलो मायालाई सम्मान दिई, अगाडि बढ्नु पर्छ,\nकिनकि जीवन रोकिँदैन, एउटै अध्यायमा कहिल्यै।"},
+{p:29,a:"संगीत सुन्छु एक्लै बसेर, उदास गीतहरू छानेर,\nहरेक शब्दमा आफ्नै कथा भेट्छु, हरेक धुनमा आफ्नै पीडा।\nगायकले गाएको त अरूको लागि हो, तर लाग्छ मेरै लागि,\nयसरी नै संगीतले जोड्छ, अनगिन्ती टुटेका हृदयलाई।",b:"तर बिस्तारै बदल्दैछु प्लेलिस्ट, उदासीबाट उमंगतिर,\nकिनकि संगीतले मात्र निको पार्न सक्दैन, यो थाहा भयो अब।\nआफैंले गर्नुपर्छ प्रयास, उठ्नु र अगाडि बढ्नु,\nसंगीत त साथी हो यात्राको, गन्तव्य भने आफैं तय गर्नुपर्छ।"},
+{p:30,a:"वर्षको त्यो दिन आउँछ फेरि, जब हाम्रो कथा सुरु भएको थियो,\nक्यालेन्डरमा रातो घेरा लगाएको, अब किन हेर्छु थाहा छैन।\nत्यो मिति बित्छ हरेक वर्ष, संसार त्यसै चलिरहन्छ,\nकेवल म नै हुँ, जो रोकिन्छु एक छिन त्यो मितिमा।",b:"तर बिस्तारै सिक्दैछु, त्यो दिनलाई फरक तरिकाले हेर्न,\nधन्यवाद दिने दिनको रूपमा, जे पाएको थिएँ केही समय।\nदुःख होइन अब, सम्झनाको दिन हो, बितेको एक अध्यायको,\nजसले सिकायो मलाई धेरै कुरा, जीवन र मायाको बारेमा।"},
+{p:31,a:"हिजो रात सपनामा, तिमी फेरि आयौ हाँस्दै,\nभन्यौ 'माफ गर्नु, म जान बाध्य भएको थिएँ त्यो दिन'।\nब्यूँझंदा आँसु बगिरहेका थिए, ओछ्यान भिजेको थियो,\nतर मनमा शान्ति पनि थियो, जो पहिले कहिल्यै थिएन।",b:"सायद यो थियो सन्देश, मनको गहिराइबाट आएको,\nकि माफी दिनु र पाउनु, आवश्यक छ अगाडि बढ्नलाई।\nमाफ गर्छु तिमीलाई आज, र माफ गर्छु आफूलाई पनि,\nकिनकि गल्ती कसैको थिएन, समय र परिस्थिति नै दोषी थिए।"},
+{p:32,a:"पुस्तक पसलमा गएको थिएँ, नयाँ किताब खोज्दै,\nतिम्रो मनपर्ने लेखकको, नयाँ किताब देखें त्यहाँ।\nहात बढायें किन्न, फेरि रोकें आफैंलाई,\nकिन्ने त हो तिम्रो लागि, अब त तिमी छैनौ यहाँ।",b:"तर किनें म त्यो किताब, आफ्नै लागि अब,\nपढ्न थालें ती पन्नाहरू, जो तिमीले मायाँ गर्थ्यौ।\nलेखकको शब्दहरूमा भेटें, तिम्रो स्वाद र रुचि,\nयसरी नै तिमी जीवित छौ, मेरा नयाँ बानीहरूमा।"},
+{p:33,a:"पाखुराको चोटझैं थियो यो माया, बिस्तारै निको हुँदै,\nतर दाग बसेको छ अझै, छाला सम्झाउँछ पुरानो पीडा।\nछामेर हेर्छु कहिलेकाहीं, त्यो दागको ठाउँ,\nदुख्दैन अब, तर याद त दिलाउँछ त्यो भोगाइको।",b:"दागहरू भनेका त प्रमाण हुन्, बाँच्नुको र लड्नुको,\nनराम्रो होइन यो दाग, यो त हो जितको चिन्ह।\nहरेक दागले सिकाउँछ, अझ बलियो हुने पाठ,\nर म गर्व गर्छु अब, यी दागहरूसँग आफ्नो यात्रामा।"},
+{p:34,a:"फोनको ग्यालरीमा हेर्छु, पुरानो च्याट हिस्ट्री,\nहजारौं म्यासेज छन् त्यहाँ, हाँसो र मायाले भरिएका।\n'गुड मर्निंग', 'के गर्दै छौ', साना कुराहरू तर ठूला,\nआज पढ्दा अनौठो लाग्छ, यी सबै बितेका कुरा।",b:"डिलिट गर्ने आँट छैन अझै, सेभ गरेर राखेको छु,\nकुनै दिन हेर्न सकूँला भनेर, बिना दुख्दै, बिना रुँदै।\nत्यो दिन आउनेछ पक्कै, समय सबैलाई निको पार्छ,\nअहिलेलाई बस्न दिनुपर्छ, यी सम्झनाहरूलाई आराम।"},
+{p:35,a:"आमाले भन्नुभयो एक दिन, 'बाबु, समय लाग्छ निको हुन',\nपहिले बुझिनँ यो कुरा, लाग्थ्यो कहिल्यै ठिक नहोला।\nतर आज महिनाहरू बितेपछि, बिस्तारै बुझ्दैछु यो सत्य,\nपीडा उही छैन अब, जति तीव्र थियो सुरुमा।",b:"समयले निको पार्दैन पूर्ण रूपमा, तर सिकाउँछ बाँच्न,\nघाउसँगै हिँड्न सिकाउँछ, बिना लगाम लगाएको पनि।\nधन्यवाद आमालाई, उहाँको धैर्य र प्रेमलाई,\nजसले देखाउनुभयो मलाई, अँध्यारोमा पनि बाटो हुन्छ भनेर।"},
+{p:36,a:"पहाड चढ्न गएको थिएँ, साथीहरूसँग एक दिन,\nथाकेर बसेको बेला, याद आयो तिम्रो कुरा अचानक।\nभन्थ्यौ तिमी, 'पहाड जस्तै बनौं, अडिग र अटल',\nआज त्यही पहाडको टुप्पोमा, सम्झें तिम्रो त्यो भनाइ।",b:"उँचाइबाट हेर्दा सबथोक सानो देखिन्छ, घर, बाटो, मानिसहरू,\nत्यसरी नै मेरो पीडा पनि, सानो देखियो त्यो क्षणमा।\nठूलो संसारको अगाडि, मेरो दुःख कति सानो रहेछ,\nयो महसुस गर्न सकें, पहाडको त्यो शान्त टुप्पोमा।"},
+{p:37,a:"बर्खाको रात, चट्याङ्ग चम्कियो, झ्यालबाट हेरें बाहिर,\nपानीका थोपाहरू खस्थे, झ्यालको सिसामा बगेर।\nत्यो बगिरहेको पानी जस्तै, मेरा आँसु पनि बगे,\nतर बादल छिप्पिएपछि, घाम झुल्कन्छ भन्ने थाहा थियो।",b:"बिहान उठ्दा, आकाश सफा थियो, घाम तातो थियो,\nरातको त्यो आँधी, बिहान शान्त भइसकेको थियो।\nयसरी नै जीवनका आँधीहरू, बित्छन् एक दिन पक्कै,\nपर्खनुपर्छ मात्र, धैर्यका साथ, त्यो शान्त बिहानको।"},
+{p:38,a:"साइकल चलाउँथ्यौं सँगै, गाउँको साँघुरो बाटोमा,\nहावा छुँदै गालामा, हाँस्दै, गीत गुनगुनाउँदै।\nत्यो बाटो अझै छ उही, ढुङ्गाहरू पनि उस्तै,\nतर अब म एक्लै चलाउँछु, साइकल त्यही बाटोमा।",b:"घन्टी बजाउँछु कहिलेकाहीं, पुरानो बानीले गर्दा,\nकोही फर्केर हेर्दैन अब, तर म फर्केर हेर्छु।\nयो बाटो सम्झना हो, हाम्रो बाल्यकालको,\nयसैले जोडिरहन्छ मलाई, ती निर्दोष दिनहरूसँग।"},
+{p:39,a:"चिया पसलमा बसेको थिएँ, एक्लै साँझको समयमा,\nवेटरले सोध्यो 'एक कप मात्र?' भन्दै, अनौठो नजरले।\nहाँसेर भनें 'हो, एक कप', तर मनमा थियो दुई कपको याद,\nजहाँ तिमी अगाडि बस्थ्यौ, कुरा गर्थ्यौं घण्टौंसम्म।",b:"आज एक्लै चिया पिउँदा, फरक स्वाद लाग्छ कसैगरी,\nन त्यो मिठास छ, न त्यो न्यानोपन, जो तिमीसँग हुँदा हुन्थ्यो।\nतर बिस्तारै बानी पर्दैछ, यो एक्लो चिया पिउने,\nकिनकि आफूसँग बस्न पनि, सिक्नुपर्छ कुनै दिन त।"},
+{p:40,a:"डायरी लेख्छु अहिले, हरेक रात सुत्नु अघि,\nलेख्छु दिनभरिको कुरा, खुशी र दुःख दुवै।\nतिम्रो नाम पहिले हरेक पानामा हुन्थ्यो, अब कमै आउँछ,\nयो साँचो परिवर्तन हो, बिस्तारै तर पक्का आउँदै।",b:"डायरी हो साक्षी मेरो, यो यात्राको हरेक पाइलाको,\nकति रोएँ, कति हाँसें, सबै लेखिएको छ यहाँ।\nभविष्यमा कुनै दिन पढ्दा, गर्व लाग्ने छ आफैंमाथि,\nकि कति टाढासम्म आइपुगें, त्यो अँध्यारो रातबाट।"},
+{p:41,a:"फेसबुकमा देखें तिम्रो फोटो, नयाँ साथीहरूसँग हाँसेको,\nखुशी देखिन्थ्यौ तिमी, यो देखेर म पनि खुशी भएँ अलिकति।\nइर्षा लाग्नु स्वाभाविक थियो, तर माया पनि उत्तिकै सत्य थियो,\nचाहन्थें तिमी सुखी रहौ, भलै म त्यो सुख नभए पनि।",b:"यही नै हो साँचो माया, अरुको खुशीमा खुशी हुनु,\nआफू नभए पनि त्यो खुशीको कारण, चाहनु अरुको भलो।\nस्क्रोल गर्दै गयो फिड, तर मनमा बस्यो एउटा शान्ति,\nकि म साँचो माया गर्न सक्ने मान्छे रहेछु, यो थाहा पाएर।"},
+{p:42,a:"नयाँ शहरमा सरेको थिएँ, सबै कुरा नौलो थियो,\nनयाँ बाटो, नयाँ अनुहार, नयाँ आवाजहरू वरिपरि।\nएक्लोपन लाग्थ्यो सुरुमा, चिनेको कोही नभएको ठाउँमा,\nतर बिस्तारै बस्तैं गयो मन, यो नयाँ ठाउँको हावापानीमा।",b:"नयाँ ठाउँले सिकायो मलाई, फेरि सुरु गर्न सकिन्छ भनेर,\nपुरानो सबै छोडेर पनि, नयाँ जीवन बनाउन सकिन्छ।\nआज त्यो शहर अब घर बनेको छ, साथीहरू पनि नयाँ भएका छन्,\nर बिस्तारै बिर्सिँदै छु, पुरानो ठाउँको त्यो खाली महसुस।"},
+{p:43,a:"माछा पोखरीमा हेर्छु, कसरी पौडिन्छन् स्वतन्त्र भएर,\nन बोझ छ कुनै बितेको कुराको, न चिन्ता छ भविष्यको।\nसिकाउँछन् मलाई तिनीहरू, बस् वर्तमानमा बाँच्न,\nहरेक पल पौडिनु जस्तै, बिना पछाडि फर्केर हेरेको।",b:"मानिस भएकोले नै सायद, बोझ बोक्छौं सम्झनाको,\nतर माछाले सिकाएको पाठ, सिक्न खोज्दैछु म पनि।\nबिस्तारै सिक्दैछु पौडिन, यो जीवनको पोखरीमा,\nबिना धेरै बोझ बोकेर, हलुका भएर, स्वतन्त्र भएर।"},
+{p:44,a:"पुरानो साथीसँग भेट भयो, बजारमा अचानक,\nसोध्यो 'के छ खबर, ऊ कहाँ छे अहिले?' भनेर।\nहाँसेर भनें 'थाहा छैन, बाटो फरक भयो हाम्रो',\nसाथीले बुझ्यो मेरो आँखामा, जे शब्दले भन्न सकिएन।",b:"छुट्टिएपछि सोचें धेरै, त्यो प्रश्नको बारेमा,\nके साँच्चै थाहा छैन, वा थाहा हुनु चाहन्न अब?\nसायद दुवै सत्य हो, जान्न चाहन्न र थाहा पनि छैन,\nयही नै हो सायद, अगाडि बढ्नुको साँचो अर्थ।"},
+{p:45,a:"जुनेली रातमा बसेको थिएँ, छानामा एक्लै चढेर,\nचन्द्रमा हेर्दै सोचें, के तिमीले पनि हेर्छौ यही चन्द्र?\nदुई फरक ठाउँमा बसे पनि, एउटै चन्द्रमा हेर्न सकिन्छ,\nयही सोचले शान्ति दिन्थ्यो, हामी अझै जोडिएका छौं भनेर।",b:"तर बिस्तारै बुझें, चन्द्रमा साझा भए पनि,\nजीवन अब फरक छ हाम्रो, फरक बाटोमा हिँडिरहेका।\nचन्द्रमा हेर्न छाडिनँ तर, अब हेर्छु आफ्नै लागि,\nयसको शान्तिमा खोज्दै, आफ्नै भित्री शान्ति।"},
+{p:46,a:"बाल्यकालको घर गएको थिएँ, धेरै वर्षपछि फेरि,\nहरेक कुनाले सम्झायो, बितेका दिनहरूको कथा।\nत्यो आँगन जहाँ खेल्थ्यौं, त्यो रुख जहाँ झुल्थ्यौं,\nसबै उस्तै थिए, तर म फेरिएको थिएँ धेरै।",b:"घरले स्वागत गर्यो मलाई, उही न्यानो माया दिएर,\nजस्तो म कहिल्यै गएकै थिइनँ, जस्तो समय रोकिएको थियो त्यहाँ।\nघर भनेको ठाउँ मात्र होइन रहेछ, यो त हो भावना,\nजो जहाँ गए पनि बोकिरहन्छौं, हृदयको कुनै कुनामा।"},
+{p:47,a:"आज लेखें अन्तिम पाना, यो किताबको यो कविता-संग्रहको,\nपहिलो पानादेखि अहिलेसम्म, कति टाढा आइपुगें म।\nपीडाबाट सुरु भएको यात्रा, आज पुगेको छ शान्तिमा,\nहरेक शब्दले सिकायो केही, हरेक पानाले निको पारायो थोरै।",b:"धन्यवाद तिमीलाई, यो कथाको कारण बनेकोमा,\nभलै दुःख दिएको भए पनि, सिकाएको पाठ अमूल्य थियो।\nधन्यवाद आफूलाई पनि, नहारेर अगाडि बढेकोमा,\nयो किताब बन्द हुन्छ अब, तर जीवनको किताब खुल्लै छ अझै।"},
+{p:48,a:"नयाँ बिहान उठ्छु अब, भारी मन बिना नै,\nघामको किरण छिर्छ झ्यालबाट, न्यानो महसुस गराउँदै।\nचिया बनाउँछु आफैंलाई, मायाले, फुर्सदले,\nयो सानो क्षण पनि अब, पर्याप्त लाग्छ खुशी हुन।",b:"सिकेको छु अब बाँच्न, अरुको उपस्थिति बिना पनि,\nआफैं आफ्नो साथी बनेर, आफैंलाई माया गरेर।\nयो यात्रा गाह्रो थियो, तर अब बुझ्दैछु यसको अर्थ,\nकि टुटेर नै, मान्छे सिक्छ, फेरि कसरी जोडिन्छ आफैं।"},
+{p:49,a:"लुकेका शब्दहरू अब लुकेका छैनन्, यो किताबमा खुलेका छन्,\nजे भन्न सकिनँ तिमीलाई, भनिसकें यी पानाहरूमा।\nहरेक पीडा, हरेक माया, हरेक आँसु र हाँसो,\nसबै कैद भए अक्षरमा, मुक्त भयो यो हृदय अन्तमा।",b:"धन्यवाद पाठकलाई पनि, यो यात्रामा साथ दिनुभएकोमा,\nहुनसक्छ तिम्रो पनि कथा छ यस्तै, लुकेका शब्दहरूको।\nयाद राख्नु, लुकाउनु पर्दैन सधैं, बोल्नु पर्छ कुनै दिन,\nकिनकि लुकेका शब्दहरू नै हुन्, सबैभन्दा भारी बोझ मनको।"},
+{p:50,a:"यो अन्तिम पाना हो, तर अन्त्य होइन यो कथाको,\nजीवन जारी रहन्छ, नयाँ अध्यायहरू लेखिँदै।\nलुकेका शब्दहरू सकियो, तर शब्दहरू सकिँदैनन् कहिल्यै,\nनयाँ कविता जन्मिनेछ फेरि, नयाँ अनुभवको गर्भबाट।",b:"धन्यवाद आयुष सिग्देलको तर्फबाट, यो किताब पढ्नुभएकोमा,\nआशा छ, यी शब्दहरूले छोएको होला, तपाईंको हृदयलाई पनि।\nलुकेका शब्दहरू अब उज्यालोमा आए, यही हो सबैभन्दा ठूलो उपहार,\nनमस्कार, फेरि भेटौंला, अर्को कुनै किताबको पानामा।"}
+];
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let currentPage = 0; // 0-indexed
+const TOTAL = POEMS.length;
+let musicPlaying = false;
+let audioCtx = null;
+let ambientNodes = [];
+
+// ─── REEL HOLES ──────────────────────────────────────────────────────────────
+['reelTop','reelBot'].forEach(id => {
+  const el = document.getElementById(id);
+  for (let i = 0; i < 80; i++) {
+    const h = document.createElement('div');
+    h.className = 'rh';
+    el.appendChild(h);
+  }
+});
+
+// ─── RENDER PAGE ─────────────────────────────────────────────────────────────
+function renderPage(idx, direction = 0) {
+  const pg = POEMS[idx];
+  const pageEl = document.getElementById('pageEl');
+
+  if (direction !== 0) {
+    pageEl.classList.add('flip-out');
+    setTimeout(() => {
+      pageEl.classList.remove('flip-out');
+      _setContent(pg);
+      pageEl.classList.add('flip-in');
+      setTimeout(() => pageEl.classList.remove('flip-in'), 500);
+    }, 380);
+  } else {
+    _setContent(pg);
+  }
+
+  // update UI
+  document.getElementById('piCurrent').textContent = idx + 1;
+  document.getElementById('progressFill').style.width = ((idx + 1) / TOTAL * 100) + '%';
+  document.getElementById('prevBtn').disabled = idx === 0;
+  document.getElementById('nextBtn').disabled = idx === TOTAL - 1;
+
+  // update TOC active
+  document.querySelectorAll('.toc-item').forEach((el, i) => {
+    el.classList.toggle('active', i === idx);
+  });
+}
+
+function _setContent(pg) {
+  document.getElementById('pageNumBadge').textContent = `Page ${pg.p}  ·  लुकेका शब्दहरू`;
+  document.getElementById('textA').textContent = pg.a;
+  document.getElementById('textB').textContent = pg.b;
+  document.getElementById('cornerText').textContent = `Ayush Sigdel`;
+}
+
+// ─── NAVIGATION ──────────────────────────────────────────────────────────────
+function goPage(delta) {
+  const next = currentPage + delta;
+  if (next < 0 || next >= TOTAL) return;
+  renderPage(next, delta);
+  currentPage = next;
+}
+
+// Keyboard
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    goPage(1);
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    goPage(-1);
+  } else if (e.key === 'Escape') {
+    closeTOC();
+  }
+});
+
+// Touch/swipe
+let touchStartX = 0;
+document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, {passive:true});
+document.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(dx) > 50) goPage(dx < 0 ? 1 : -1);
+}, {passive:true});
+
+// Click left/right halves of stage
+document.getElementById('stage').addEventListener('click', e => {
+  if (document.getElementById('tocOverlay').classList.contains('open')) return;
+  const mid = window.innerWidth / 2;
+  goPage(e.clientX > mid ? 1 : -1);
+});
+
+// ─── TOC ─────────────────────────────────────────────────────────────────────
+function buildTOC() {
+  const list = document.getElementById('tocList');
+  POEMS.forEach((pg, i) => {
+    const item = document.createElement('div');
+    item.className = 'toc-item' + (i === 0 ? ' active' : '');
+    item.innerHTML = `
+      <span class="toc-num">${pg.p}</span>
+      <span class="toc-preview">${pg.a.split('\n')[0]}</span>
+    `;
+    item.addEventListener('click', () => {
+      renderPage(i, i > currentPage ? 1 : -1);
+      currentPage = i;
+      closeTOC();
+    });
+    list.appendChild(item);
+  });
+}
+
+function openTOC() {
+  document.getElementById('tocOverlay').classList.add('open');
+  document.getElementById('tocBtn').classList.add('active');
+}
+function closeTOC(e) {
+  if (e && e.target !== document.getElementById('tocOverlay')) return;
+  document.getElementById('tocOverlay').classList.remove('open');
+  document.getElementById('tocBtn').classList.remove('active');
+}
+
+// ─── AMBIENT MUSIC (Web Audio API fallback) ──────────────────────────────────
+function toggleMusic() {
+  const btn = document.getElementById('musicBtn');
+  const audio = document.getElementById('bgMusic');
+
+  if (!musicPlaying) {
+    // Try HTML audio first
+    audio.volume = 0.3;
+    const playPromise = audio.play();
+    if (playPromise !== undefined) {
+      playPromise.then(() => {
+        musicPlaying = true;
+        btn.classList.add('active');
+      }).catch(() => {
+        // Fallback: generate ambient tones with Web Audio
+        startAmbientAudio();
+        musicPlaying = true;
+        btn.classList.add('active');
+      });
+    }
+  } else {
+    audio.pause();
+    stopAmbientAudio();
+    musicPlaying = false;
+    btn.classList.remove('active');
+  }
+}
+
+function startAmbientAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const ctx = audioCtx;
+
+  // Drone: three stacked sine waves for a meditative, cinematic pad
+  const freqs = [110, 165, 220, 277.18];
+  freqs.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+
+    lfo.type = 'sine';
+    lfo.frequency.value = 0.08 + i * 0.03;
+    lfoGain.gain.value = freq * 0.003;
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+
+    gain.gain.value = 0;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start();
+    lfo.start();
+    gain.gain.linearRampToValueAtTime(0.018 - i * 0.003, ctx.currentTime + 3);
+
+    ambientNodes.push(osc, lfo, gain, lfoGain);
+  });
+}
+
+function stopAmbientAudio() {
+  ambientNodes.forEach(n => {
+    try {
+      if (n.gain) n.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 1);
+      else n.stop(audioCtx.currentTime + 1.5);
+    } catch(e) {}
+  });
+  ambientNodes = [];
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+buildTOC();
+renderPage(0);
+</script>
+</body>
+</html>

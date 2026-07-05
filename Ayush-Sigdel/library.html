@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Library — Cinema of Poems</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Noto+Serif+Devanagari:wght@300;400;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --black: #07060a;
+    --deep:  #0f0d14;
+    --panel: #110f18;
+    --gold:  #c9a063;
+    --gold2: #e8c882;
+    --wine:  #3d1f1f;
+    --cream: #ede6d8;
+    --ash:   #8a8378;
+    --dim:   #3a3530;
+    --card:  #161320;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--black);
+    color: var(--cream);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 999; opacity: 0.3;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    height: 60px;
+    background: rgba(7,6,10,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(201,160,99,0.12);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 40px;
+    z-index: 100;
+  }
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 15px;
+    color: var(--gold);
+    text-decoration: none;
+    letter-spacing: 0.06em;
+  }
+  .nav-logo span {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 12px;
+    color: var(--ash);
+    margin-left: 12px;
+    font-weight: 300;
+  }
+  .nav-links {
+    display: flex; gap: 32px; list-style: none;
+  }
+  .nav-links a {
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--ash);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--gold); }
+
+  /* HERO STRIP */
+  .lib-hero {
+    margin-top: 60px;
+    padding: 64px 60px 48px;
+    border-bottom: 1px solid rgba(201,160,99,0.1);
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 40px;
+    background: linear-gradient(180deg, #0c0b12 0%, var(--black) 100%);
+  }
+  .lib-hero-text h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(32px, 4vw, 52px);
+    font-weight: 900;
+    color: var(--cream);
+    line-height: 1.05;
+    margin-bottom: 12px;
+  }
+  .lib-hero-text h1 em {
+    color: var(--gold); font-style: italic;
+  }
+  .lib-hero-text p {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 14px;
+    color: var(--ash);
+    font-weight: 300;
+    line-height: 1.8;
+    max-width: 420px;
+  }
+  .lib-stats {
+    display: flex; gap: 40px;
+  }
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--gold);
+    display: block;
+  }
+  .stat-label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ash);
+    margin-top: 4px;
+    display: block;
+  }
+
+  /* FILTER TABS */
+  .filters {
+    padding: 24px 60px 0;
+    display: flex; gap: 8px;
+    border-bottom: 1px solid rgba(201,160,99,0.08);
+  }
+  .filter-btn {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ash);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 10px 20px 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .filter-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+  .filter-btn:hover { color: var(--cream); }
+
+  /* SHELF */
+  .shelf {
+    padding: 48px 60px 80px;
+  }
+  .shelf-label {
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 32px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .shelf-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(201,160,99,0.1);
+  }
+
+  .books-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 36px 28px;
+  }
+
+  /* BOOK CARD */
+  .book-card {
+    display: flex; flex-direction: column;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+  }
+  .book-card:hover .cover-wrap { transform: translateY(-6px); }
+  .book-card:hover .cover-shine { opacity: 1; }
+
+  .cover-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2/3;
+    border-radius: 3px;
+    overflow: hidden;
+    transition: transform 0.35s cubic-bezier(0.2, 0, 0.2, 1);
+    box-shadow: 8px 12px 40px rgba(0,0,0,0.7), 2px 2px 0 rgba(201,160,99,0.15);
+  }
+  /* Book spine illusion */
+  .cover-wrap::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 10px;
+    background: linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.3) 100%);
+    z-index: 2;
+  }
+  /* Shine overlay */
+  .cover-shine {
+    position: absolute; inset: 0;
+    background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.05) 50%, transparent 70%);
+    z-index: 3;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .cover-img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* Fallback cover (for coming soon) */
+  .cover-placeholder {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .cover-placeholder .cp-icon {
+    font-size: 32px; opacity: 0.3;
+  }
+  .cover-placeholder .cp-text {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 11px;
+    color: rgba(255,255,255,0.25);
+    line-height: 1.6;
+  }
+
+  /* LUKEKA SABDAHARU — real cover */
+  .cover-lukeka {
+    background: linear-gradient(160deg, #1a0e2e 0%, #0f0818 40%, #1f0a0a 100%);
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 24px 16px;
+    text-align: center;
+    position: relative;
+  }
+  .cover-lukeka::before {
+    content: '';
+    position: absolute;
+    inset: 12px;
+    border: 1px solid rgba(201,160,99,0.3);
+  }
+  .cover-lukeka::after {
+    content: '';
+    position: absolute;
+    inset: 16px;
+    border: 1px solid rgba(201,160,99,0.1);
+  }
+  .cover-lukeka .cl-title {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--gold2);
+    line-height: 1.3;
+    position: relative; z-index: 1;
+    margin-bottom: 8px;
+  }
+  .cover-lukeka .cl-sub {
+    font-family: 'Playfair Display', serif;
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ash);
+    position: relative; z-index: 1;
+    margin-bottom: 20px;
+  }
+  .cover-lukeka .cl-deco {
+    width: 40px; height: 1px;
+    background: var(--gold);
+    margin: 0 auto 16px;
+    position: relative; z-index: 1;
+  }
+  .cover-lukeka .cl-author {
+    font-family: 'Playfair Display', serif;
+    font-size: 10px;
+    font-style: italic;
+    color: var(--ash);
+    position: relative; z-index: 1;
+    letter-spacing: 0.1em;
+  }
+  /* Gold shimmer on cover */
+  .cover-lukeka .cl-glow {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 120px; height: 120px;
+    background: radial-gradient(circle, rgba(201,160,99,0.12), transparent 70%);
+    border-radius: 50%;
+    z-index: 0;
+  }
+
+  /* Coming soon card */
+  .book-card.coming-soon .cover-wrap {
+    cursor: default;
+  }
+  .book-card.coming-soon:hover .cover-wrap {
+    transform: none;
+  }
+  .cs-bg-1 { background: linear-gradient(160deg, #0d1a0e, #081208); }
+  .cs-bg-2 { background: linear-gradient(160deg, #0d0d1a, #080812); }
+  .cs-bg-3 { background: linear-gradient(160deg, #1a0d0d, #120808); }
+  .cs-bg-4 { background: linear-gradient(160deg, #141008, #0c0a06); }
+
+  .cs-badge {
+    position: absolute;
+    top: 12px; right: 12px;
+    background: rgba(201,160,99,0.12);
+    border: 1px solid rgba(201,160,99,0.25);
+    color: var(--gold);
+    font-size: 8px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 4px 8px;
+    z-index: 4;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .book-meta {
+    margin-top: 16px;
+    padding: 0 2px;
+  }
+  .book-title {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--cream);
+    line-height: 1.4;
+    margin-bottom: 4px;
+  }
+  .book-author {
+    font-family: 'Playfair Display', serif;
+    font-size: 11px;
+    font-style: italic;
+    color: var(--ash);
+    margin-bottom: 8px;
+  }
+  .book-tag {
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .book-tag.available { color: rgba(201,160,99,0.6); }
+
+  /* READ BTN */
+  .read-now {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-top: 10px;
+    font-size: 9px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--gold);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(201,160,99,0.3);
+    padding-bottom: 2px;
+    transition: all 0.2s;
+    font-family: 'Inter', sans-serif;
+  }
+  .read-now:hover { color: var(--gold2); border-bottom-color: var(--gold); }
+  .read-now svg { width: 10px; height: 10px; }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid rgba(201,160,99,0.08);
+    padding: 32px 60px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  footer p {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--dim);
+  }
+  footer a {
+    font-size: 10px; color: var(--gold); text-decoration: none;
+    letter-spacing: 0.1em;
+  }
+
+  @media (max-width: 680px) {
+    nav { padding: 0 20px; }
+    .lib-hero { padding: 40px 20px 32px; flex-direction: column; }
+    .lib-stats { justify-content: flex-start; gap: 28px; }
+    .filters { padding: 16px 20px 0; }
+    .shelf { padding: 32px 20px 60px; }
+    .books-grid { grid-template-columns: repeat(2, 1fr); gap: 24px 16px; }
+    footer { flex-direction: column; gap: 12px; padding: 24px 20px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">
+    Cinema of Poems
+    <span>पुस्तकालय</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="library.html">Library</a></li>
+    <li><a href="book.html">Lukeka Sabdaharu</a></li>
+    <li><a href="reader.html">Read</a></li>
+  </ul>
+</nav>
+
+<!-- Hero -->
+<div class="lib-hero">
+  <div class="lib-hero-text">
+    <h1>Your <em>Library</em><br>of Poems</h1>
+    <p>शब्दहरूको संसारमा स्वागत छ। यहाँ हरेक किताब एउटा यात्रा हो — मनको गहिराइतिर।</p>
+  </div>
+  <div class="lib-stats">
+    <div class="stat">
+      <span class="stat-num">1</span>
+      <span class="stat-label">Book Available</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">50</span>
+      <span class="stat-label">Poem Pages</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">100</span>
+      <span class="stat-label">Stanzas</span>
+    </div>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="filters">
+  <button class="filter-btn active">All Books</button>
+  <button class="filter-btn">Poetry</button>
+  <button class="filter-btn">Coming Soon</button>
+</div>
+
+<!-- Bookshelf -->
+<div class="shelf">
+  <div class="shelf-label">Available Now</div>
+
+  <div class="books-grid">
+
+    <!-- THE REAL BOOK -->
+    <a href="book.html" class="book-card">
+      <div class="cover-wrap">
+        <div class="cover-lukeka">
+          <div class="cl-glow"></div>
+          <div class="cl-title">लुकेका<br>शब्दहरू</div>
+          <div class="cl-sub">Lukeka Sabdaharu</div>
+          <div class="cl-deco"></div>
+          <div class="cl-author">Ayush Sigdel</div>
+        </div>
+        <div class="cover-shine"></div>
+      </div>
+      <div class="book-meta">
+        <div class="book-title">लुकेका शब्दहरू</div>
+        <div class="book-author">Ayush Sigdel</div>
+        <div class="book-tag available">● Available — Poetry</div>
+        <a href="reader.html" class="read-now">
+          पढ्न सुरु गर्नुहोस्
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </a>
+      </div>
+    </a>
+
+    <!-- COMING SOON 1 -->
+    <div class="book-card coming-soon">
+      <div class="cover-wrap">
+        <div class="cover-placeholder cs-bg-1">
+          <div class="cs-badge">Coming Soon</div>
+          <div class="cp-icon">✦</div>
+          <div class="cp-text">अर्को किताब<br>छिट्टै आउँदैछ</div>
+        </div>
+      </div>
+      <div class="book-meta">
+        <div class="book-title" style="color:var(--ash);">आगामी पुस्तक</div>
+        <div class="book-author">Ayush Sigdel</div>
+        <div class="book-tag">Coming Soon</div>
+      </div>
+    </div>
+
+    <!-- COMING SOON 2 -->
+    <div class="book-card coming-soon">
+      <div class="cover-wrap">
+        <div class="cover-placeholder cs-bg-2">
+          <div class="cs-badge">Coming Soon</div>
+          <div class="cp-icon">◈</div>
+          <div class="cp-text">नयाँ कविता संग्रह<br>तयारी भइरहेको छ</div>
+        </div>
+      </div>
+      <div class="book-meta">
+        <div class="book-title" style="color:var(--ash);">नयाँ संग्रह</div>
+        <div class="book-author">Ayush Sigdel</div>
+        <div class="book-tag">Coming Soon</div>
+      </div>
+    </div>
+
+    <!-- COMING SOON 3 -->
+    <div class="book-card coming-soon">
+      <div class="cover-wrap">
+        <div class="cover-placeholder cs-bg-3">
+          <div class="cs-badge">Coming Soon</div>
+          <div class="cp-icon">❋</div>
+          <div class="cp-text">अझ धेरै कथाहरू<br>लेखिँदैछन्</div>
+        </div>
+      </div>
+      <div class="book-meta">
+        <div class="book-title" style="color:var(--ash);">अर्को यात्रा</div>
+        <div class="book-author">Ayush Sigdel</div>
+        <div class="book-tag">Coming Soon</div>
+      </div>
+    </div>
+
+    <!-- COMING SOON 4 -->
+    <div class="book-card coming-soon">
+      <div class="cover-wrap">
+        <div class="cover-placeholder cs-bg-4">
+          <div class="cs-badge">Coming Soon</div>
+          <div class="cp-icon">◇</div>
+          <div class="cp-text">शब्दहरूको नयाँ<br>संसार खुल्दैछ</div>
+        </div>
+      </div>
+      <div class="book-meta">
+        <div class="book-title" style="color:var(--ash);">नयाँ शब्दसंसार</div>
+        <div class="book-author">Ayush Sigdel</div>
+        <div class="book-tag">Coming Soon</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  <p>© 2025 Cinema of Poems · Ayush Sigdel · All rights reserved</p>
+  <a href="index.html">← Back to Entrance</a>
+</footer>
+
+<script>
+  // Filter tabs (cosmetic)
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>

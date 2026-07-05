@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>लुकेका शब्दहरू — Cinema of Poems</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Noto+Serif+Devanagari:wght@300;400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --black: #07060a;
+    --deep:  #0f0d14;
+    --gold:  #c9a063;
+    --gold2: #e8c882;
+    --wine:  #3d1f1f;
+    --cream: #ede6d8;
+    --ash:   #8a8378;
+    --dim:   #3a3530;
+    --card:  #0f0d18;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--black);
+    color: var(--cream);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 999; opacity: 0.3;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; height: 60px;
+    background: rgba(7,6,10,0.92); backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(201,160,99,0.12);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 40px; z-index: 100;
+  }
+  .nav-logo { font-family:'Playfair Display',serif; font-size:15px; color:var(--gold); text-decoration:none; letter-spacing:0.06em; }
+  .nav-links { display:flex; gap:32px; list-style:none; }
+  .nav-links a { font-size:11px; letter-spacing:0.22em; text-transform:uppercase; color:var(--ash); text-decoration:none; transition:color 0.2s; }
+  .nav-links a:hover { color:var(--gold); }
+
+  /* HERO — cinematic split */
+  .hero {
+    margin-top: 60px;
+    min-height: 92vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Left — atmospheric background */
+  .hero-left {
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #120820 0%, #0a0612 50%, #1a0808 100%);
+    padding: 80px 60px 80px 80px;
+    overflow: hidden;
+  }
+  .hero-left::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 80% at 30% 50%, rgba(61,31,31,0.3) 0%, transparent 70%);
+  }
+  /* Animated subtle gold particles */
+  .hero-left::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 60% at 70% 30%, rgba(201,160,99,0.06) 0%, transparent 60%);
+  }
+
+  /* Book cover visual */
+  .book-3d {
+    position: relative;
+    z-index: 2;
+    width: 240px;
+    animation: floatBook 6s ease-in-out infinite;
+  }
+  @keyframes floatBook {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50%       { transform: translateY(-14px) rotate(-1deg); }
+  }
+  .book-cover-art {
+    width: 240px;
+    aspect-ratio: 2/3;
+    background: linear-gradient(160deg, #1a0e2e 0%, #0f0818 40%, #1f0a0a 100%);
+    border-radius: 3px;
+    box-shadow:
+      16px 20px 60px rgba(0,0,0,0.9),
+      4px 4px 0 rgba(201,160,99,0.2),
+      -2px 0 0 rgba(0,0,0,0.8);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 32px 24px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .book-cover-art::before {
+    content: '';
+    position: absolute;
+    inset: 16px;
+    border: 1px solid rgba(201,160,99,0.3);
+    pointer-events: none;
+  }
+  .book-cover-art::after {
+    content: '';
+    position: absolute;
+    inset: 22px;
+    border: 1px solid rgba(201,160,99,0.1);
+    pointer-events: none;
+  }
+  .bca-glow {
+    position: absolute;
+    width: 150px; height: 150px;
+    background: radial-gradient(circle, rgba(201,160,99,0.15), transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+  }
+  .bca-ornament {
+    font-size: 28px;
+    color: rgba(201,160,99,0.4);
+    margin-bottom: 16px;
+    position: relative; z-index: 1;
+  }
+  .bca-title-np {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 22px; font-weight: 600;
+    color: var(--gold2);
+    line-height: 1.3; margin-bottom: 8px;
+    position: relative; z-index: 1;
+  }
+  .bca-line {
+    width: 50px; height: 1px;
+    background: var(--gold);
+    margin: 12px auto; position: relative; z-index: 1;
+  }
+  .bca-subtitle {
+    font-family: 'Playfair Display', serif;
+    font-size: 9px; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--ash);
+    position: relative; z-index: 1; margin-bottom: 16px;
+  }
+  .bca-author {
+    font-family: 'Playfair Display', serif;
+    font-size: 11px; font-style: italic;
+    color: rgba(201,160,99,0.7);
+    position: relative; z-index: 1;
+  }
+  /* Spine shadow */
+  .book-spine {
+    position: absolute;
+    left: -12px; top: 4px; bottom: 4px;
+    width: 12px;
+    background: linear-gradient(90deg, rgba(0,0,0,0.6), rgba(30,15,15,0.8));
+    transform: skewY(-1deg);
+    border-radius: 1px;
+  }
+
+  /* Right — book info */
+  .hero-right {
+    padding: 100px 80px 80px 60px;
+    display: flex; flex-direction: column; justify-content: center;
+    border-left: 1px solid rgba(201,160,99,0.08);
+    background: var(--black);
+  }
+  .eyebrow {
+    font-size: 10px; letter-spacing: 0.35em; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 20px;
+    font-family: 'Inter', sans-serif;
+  }
+  .book-title-main {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: clamp(36px, 4vw, 56px);
+    font-weight: 700; color: var(--cream);
+    line-height: 1.1; margin-bottom: 6px;
+  }
+  .book-title-en {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px; font-style: italic;
+    color: var(--ash); margin-bottom: 32px;
+  }
+
+  .author-line {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 32px;
+  }
+  .author-avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: linear-gradient(135deg, #1a0e2e, #1f0a0a);
+    border: 1.5px solid rgba(201,160,99,0.4);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 16px; color: var(--gold);
+    flex-shrink: 0;
+  }
+  .author-info .a-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 15px; color: var(--cream); font-weight: 700;
+  }
+  .author-info .a-role {
+    font-size: 11px; color: var(--ash);
+    letter-spacing: 0.08em;
+  }
+
+  .meta-pills {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 28px;
+  }
+  .pill {
+    font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase;
+    border: 1px solid rgba(201,160,99,0.2);
+    color: var(--ash); padding: 6px 14px; border-radius: 2px;
+    font-family: 'Inter', sans-serif;
+  }
+  .pill.gold { border-color: rgba(201,160,99,0.5); color: var(--gold); }
+
+  .book-desc {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 15px; font-weight: 300;
+    color: rgba(237,230,216,0.8);
+    line-height: 2; margin-bottom: 36px;
+    border-left: 2px solid var(--gold);
+    padding-left: 20px;
+  }
+
+  .cta-group {
+    display: flex; gap: 14px; flex-wrap: wrap;
+  }
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--gold); color: var(--black);
+    font-family: 'Inter', sans-serif;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.2em; text-transform: uppercase;
+    padding: 16px 36px; text-decoration: none;
+    transition: all 0.3s; border: 1px solid var(--gold);
+  }
+  .btn-primary:hover { background: var(--gold2); }
+  .btn-secondary {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: transparent; color: var(--gold);
+    border: 1px solid rgba(201,160,99,0.3);
+    font-family: 'Inter', sans-serif;
+    font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
+    padding: 16px 36px; text-decoration: none; cursor: pointer;
+    transition: all 0.3s;
+  }
+  .btn-secondary:hover { border-color: var(--gold); background: rgba(201,160,99,0.05); }
+
+  /* ABOUT SECTION */
+  .about-section {
+    padding: 80px 80px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    border-top: 1px solid rgba(201,160,99,0.08);
+    background: linear-gradient(180deg, var(--black) 0%, #0a0912 100%);
+  }
+
+  .section-eyebrow {
+    font-size: 9px; letter-spacing: 0.4em; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 20px;
+    font-family: 'Inter', sans-serif;
+  }
+  .section-heading {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(22px, 3vw, 32px);
+    color: var(--cream); margin-bottom: 24px;
+    line-height: 1.2;
+  }
+  .section-body {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 14px; color: var(--ash);
+    line-height: 2.1; font-weight: 300;
+  }
+  .section-body p + p { margin-top: 16px; }
+
+  /* Poem preview cards */
+  .poem-previews {
+    display: flex; flex-direction: column; gap: 20px;
+  }
+  .poem-preview-card {
+    background: var(--card);
+    border: 1px solid rgba(201,160,99,0.1);
+    padding: 24px;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.25s;
+    text-decoration: none; color: inherit;
+    display: block;
+  }
+  .poem-preview-card:hover {
+    border-color: rgba(201,160,99,0.3);
+    background: #13101e;
+  }
+  .poem-preview-card::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 2px; background: var(--gold);
+    transform: scaleY(0); transform-origin: bottom;
+    transition: transform 0.3s;
+  }
+  .poem-preview-card:hover::before { transform: scaleY(1); }
+  .pp-num {
+    font-size: 9px; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 10px;
+    font-family: 'Inter', sans-serif;
+  }
+  .pp-lines {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 13px; font-weight: 300; color: var(--ash);
+    line-height: 2; font-style: italic;
+  }
+
+  /* AUTHOR SECTION */
+  .author-section {
+    padding: 80px;
+    border-top: 1px solid rgba(201,160,99,0.08);
+    background: #090812;
+  }
+  .author-inner {
+    max-width: 880px; margin: 0 auto;
+    display: grid; grid-template-columns: auto 1fr;
+    gap: 60px; align-items: start;
+  }
+  .author-portrait {
+    width: 160px; height: 200px;
+    background: linear-gradient(160deg, #1a0e2e, #1f0a0a);
+    border: 1px solid rgba(201,160,99,0.2);
+    display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden; flex-shrink: 0;
+  }
+  .author-portrait::before {
+    content: '';
+    position: absolute; inset: 8px;
+    border: 1px solid rgba(201,160,99,0.15);
+  }
+  .author-portrait-letter {
+    font-family: 'Playfair Display', serif;
+    font-size: 72px; font-weight: 900;
+    color: rgba(201,160,99,0.2);
+    position: relative; z-index: 1;
+  }
+  .author-details .author-name-big {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 3vw, 40px);
+    font-weight: 900; color: var(--cream);
+    margin-bottom: 6px;
+  }
+  .author-details .author-name-np {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 16px; color: var(--gold);
+    margin-bottom: 20px; font-weight: 300;
+  }
+  .author-bio {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: 14px; font-weight: 300;
+    color: var(--ash); line-height: 2.2;
+    margin-bottom: 24px;
+  }
+  .author-facts {
+    display: flex; gap: 32px; flex-wrap: wrap;
+  }
+  .fact-item .f-val {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px; color: var(--gold); display: block;
+  }
+  .fact-item .f-key {
+    font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--dim); font-family: 'Inter', sans-serif;
+  }
+
+  /* QUOTE SECTION */
+  .quote-section {
+    padding: 80px;
+    text-align: center;
+    border-top: 1px solid rgba(201,160,99,0.08);
+    background: linear-gradient(180deg, #090812 0%, var(--black) 100%);
+  }
+  .big-quote {
+    font-family: 'Noto Serif Devanagari', serif;
+    font-size: clamp(20px, 3vw, 36px);
+    font-weight: 300; font-style: italic;
+    color: var(--cream);
+    max-width: 700px; margin: 0 auto 20px;
+    line-height: 1.8;
+    position: relative;
+  }
+  .big-quote::before {
+    content: '\201C';
+    position: absolute; top: -20px; left: -20px;
+    font-family: 'Playfair Display', serif;
+    font-size: 80px; color: rgba(201,160,99,0.15);
+    line-height: 1;
+  }
+  .quote-attr {
+    font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--gold); font-family: 'Inter', sans-serif;
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid rgba(201,160,99,0.08);
+    padding: 32px 80px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  footer p { font-size: 10px; letter-spacing: 0.15em; color: var(--dim); }
+  footer a { font-size: 10px; color: var(--gold); text-decoration: none; }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; min-height: auto; }
+    .hero-left { padding: 60px 40px 40px; min-height: 50vh; }
+    .hero-right { padding: 48px 40px 60px; border-left: none; border-top: 1px solid rgba(201,160,99,0.08); }
+    .about-section { grid-template-columns: 1fr; gap: 48px; padding: 60px 40px; }
+    .author-inner { grid-template-columns: 1fr; gap: 32px; }
+    .author-portrait { width: 100%; height: 100px; }
+    .author-section, .quote-section { padding: 60px 40px; }
+    footer { flex-direction: column; gap: 12px; padding: 24px 40px; text-align: center; }
+  }
+  @media (max-width: 600px) {
+    nav { padding: 0 20px; }
+    .hero-left, .hero-right { padding: 40px 20px; }
+    .about-section { padding: 48px 20px; }
+    .author-section, .quote-section { padding: 48px 20px; }
+    footer { padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">Cinema of Poems</a>
+  <ul class="nav-links">
+    <li><a href="library.html">Library</a></li>
+    <li><a href="reader.html">Read Now</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-left">
+    <div class="book-3d">
+      <div class="book-cover-art">
+        <div class="bca-glow"></div>
+        <div class="bca-ornament">✦</div>
+        <div class="bca-title-np">लुकेका<br>शब्दहरू</div>
+        <div class="bca-line"></div>
+        <div class="bca-subtitle">Lukeka Sabdaharu</div>
+        <div class="bca-author">Ayush Sigdel</div>
+      </div>
+      <div class="book-spine"></div>
+    </div>
+  </div>
+
+  <div class="hero-right">
+    <div class="eyebrow">Poetry Collection · 2025</div>
+    <h1 class="book-title-main">लुकेका<br>शब्दहरू</h1>
+    <div class="book-title-en">Lukeka Sabdaharu</div>
+
+    <div class="author-line">
+      <div class="author-avatar">A</div>
+      <div class="author-info">
+        <div class="a-name">Ayush Sigdel</div>
+        <div class="a-role">Poet · Writer · Dreamer</div>
+      </div>
+    </div>
+
+    <div class="meta-pills">
+      <span class="pill gold">● Available Now</span>
+      <span class="pill">50 Pages</span>
+      <span class="pill">100 Stanzas</span>
+      <span class="pill">Nepali Poetry</span>
+      <span class="pill">2025</span>
+    </div>
+
+    <p class="book-desc">
+      लुकेका शब्दहरू — ती अनुभूतिहरूको संग्रह हो जुन कहिल्यै ओठसम्म आएनन्।
+      माया, विछोड, एकलोपन र आशाको यो काव्ययात्रामा, हरेक पाना एउटा अनकहिएको कथा हो।
+      हृदयको गहिराइबाट जन्मेका यी शब्दहरू, तपाईंको आफ्नै सम्झनाको ऐना हुन्।
+    </p>
+
+    <div class="cta-group">
+      <a href="reader.html" class="btn-primary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+        </svg>
+        पढ्न सुरु गर्नुहोस्
+      </a>
+      <a href="library.html" class="btn-secondary">
+        ← Library फर्कनुहोस्
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- ABOUT THE BOOK + POEM PREVIEWS -->
+<div class="about-section">
+  <div>
+    <div class="section-eyebrow">किताबको बारेमा</div>
+    <h2 class="section-heading">About the<br><em style="font-style:italic;color:var(--gold)">Book</em></h2>
+    <div class="section-body">
+      <p>
+        "लुकेका शब्दहरू" भनेको ती शब्दहरूको संग्रह हो जुन हामी भन्न चाहन्थ्यौं तर भन्न सकेनौं।
+        प्रेम, विछोड, प्रतीक्षा र मनको अनकहिएको पीडालाई कवितामा उतार्ने यो प्रयास,
+        आयुष सिग्देलको हृदयबाट सिधै तपाईंको मनसम्म आउँछ।
+      </p>
+      <p>
+        यस संग्रहमा छन् ५० पानाहरू र १०० कविता-अनुच्छेदहरू।
+        हरेक पानामा दुई कविता छन् — पहिलो पीडाको, दोस्रो आशाको।
+        जस्तो जीवन आफैं हो — दुःख र उज्यालोको सन्तुलन।
+      </p>
+      <p>
+        यो किताब उनीहरूका लागि हो जसले कहिल्यै भन्न सकेनन् — "म माया गर्छु",
+        जसले एक्लोपनमा चन्द्रमासँग कुरा गरेका छन्,
+        जसका लागि संगीत नै सबैभन्दा सच्चो साथी भएको छ।
+      </p>
+    </div>
+  </div>
+
+  <div>
+    <div class="section-eyebrow">कविता झलक</div>
+    <div class="poem-previews">
+      <a href="reader.html" class="poem-preview-card">
+        <div class="pp-num">Page 1</div>
+        <div class="pp-lines">
+          शब्दहरू ओठमा अडिए, बोलिनँ कहिल्यै,<br>
+          मनको कुनामा थुप्रिए, बाँचे चुपचाप सहिले।
+        </div>
+      </a>
+      <a href="reader.html" class="poem-preview-card">
+        <div class="pp-num">Page 8</div>
+        <div class="pp-lines">
+          नदी बग्छ आफ्नै गतिमा, फर्केर हेर्दैन कहिल्यै,<br>
+          तिमी पनि बगेर गयौ, सम्झना मात्र छोडी।
+        </div>
+      </a>
+      <a href="reader.html" class="poem-preview-card">
+        <div class="pp-num">Page 49</div>
+        <div class="pp-lines">
+          लुकेका शब्दहरू अब लुकेका छैनन्, यो किताबमा खुलेका छन्,<br>
+          जे भन्न सकिनँ तिमीलाई, भनिसकें यी पानाहरूमा।
+        </div>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- AUTHOR SECTION -->
+<div class="author-section">
+  <div class="author-inner">
+    <div class="author-portrait">
+      <div class="author-portrait-letter">A</div>
+    </div>
+    <div class="author-details">
+      <div class="author-name-big">Ayush Sigdel</div>
+      <div class="author-name-np">आयुष सिग्देल</div>
+      <p class="author-bio">
+        आयुष सिग्देल एक युवा नेपाली कवि हुन् जसले आफ्ना अनुभव, अनुभूति र सपनाहरूलाई
+        शब्दमा उतार्छन्। उनका कविताहरू साधारण भाषामा असाधारण सत्य भन्छन्।
+        प्रेम, प्रकृति र मानवीय सम्बन्धको गहिराइलाई उनले आफ्नो लेखनीको विषय बनाएका छन्।
+        "लुकेका शब्दहरू" उनको पहिलो काव्य संग्रह हो — एउटा साहसी कदम, मनको ढोका खोल्ने।
+      </p>
+      <div class="author-facts">
+        <div class="fact-item">
+          <span class="f-val">1</span>
+          <span class="f-key">Book Published</span>
+        </div>
+        <div class="fact-item">
+          <span class="f-val">100</span>
+          <span class="f-key">Stanzas Written</span>
+        </div>
+        <div class="fact-item">
+          <span class="f-val">∞</span>
+          <span class="f-key">Stories Remaining</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QUOTE SECTION -->
+<div class="quote-section">
+  <p class="big-quote">
+    लुकेका शब्दहरू नै हुन् सबैभन्दा भारी बोझ,<br>
+    र तिनलाई कागजमा उतार्नु नै हो,<br>
+    आत्माको मुक्ति।
+  </p>
+  <div class="quote-attr">— Ayush Sigdel, Lukeka Sabdaharu</div>
+
+  <div style="margin-top:52px;">
+    <a href="reader.html" class="btn-primary" style="display:inline-flex;align-items:center;gap:10px;">
+      अहिले नै पढ्नुहोस्
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M5 12h14M12 5l7 7-7 7"/>
+      </svg>
+    </a>
+  </div>
+</div>
+
+<footer>
+  <p>© 2025 Cinema of Poems · Ayush Sigdel · All rights reserved</p>
+  <a href="library.html">← Back to Library</a>
+</footer>
+
+</body>
+</html>
